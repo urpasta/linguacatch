@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinguaSnap · 화면 번역 학습기</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080e1c;--bg2:#0f1829;--bg3:#172035;--bg4:#1c2a42;
+  --b0:rgba(94,234,212,0.07);--b1:rgba(94,234,212,0.18);
+  --ac:#5eead4;--acd:rgba(94,234,212,0.12);
+  --p:#818cf8;
+  --t0:#e2e8f0;--t1:#94a3b8;--t2:#475569;
+  --ok:#4ade80;--er:#f87171;--wn:#fbbf24;
+  --r:8px;--r2:12px
+}
+body{font-family:'Outfit','Noto Sans KR',sans-serif;background:var(--bg);color:var(--t0);min-height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.hdr{background:var(--bg2);border-bottom:1px solid var(--b0);padding:0 20px;height:58px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:10px}
+.lm{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#14b8a6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:18px}
+.ln{font-size:17px;font-weight:700;background:linear-gradient(135deg,#5eead4,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ls{font-size:10px;color:var(--t2)}
+.apistatus{font-size:11px;color:var(--ac);background:var(--acd);border:1px solid var(--b1);padding:5px 11px;border-radius:var(--r);font-family:'JetBrains Mono',monospace}
+.layout{display:grid;grid-template-columns:400px 1fr;flex:1;overflow:hidden}
+.panl{background:var(--bg2);border-right:1px solid var(--b0);overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.panr{overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--t2);margin-bottom:6px}
+/* Model cards */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px} .mc-wide{grid-column:1/-1}
+.mc{background:var(--bg3);border:1px solid var(--b0);border-radius:var(--r2);padding:10px 11px;cursor:pointer;transition:all .2s;user-select:none}
+.mc:hover{border-color:var(--b1);background:var(--bg4)}
+.mc.on{border-color:var(--ac);background:var(--acd)}
+.mcn{font-size:12px;font-weight:600;color:var(--t0)}
+.mcp{font-size:10px;color:var(--t2);margin-top:1px}
+.mct{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.tag{font-size:10px;padding:2px 6px;border-radius:4px;font-weight:500}
+.tv{background:rgba(129,140,248,.18);color:#a5b4fc}
+.tf{background:rgba(251,191,36,.15);color:#fcd34d}
+.td{background:rgba(94,234,212,.15);color:var(--ac)}
+.tok{background:rgba(74,222,128,.15);color:#86efac}
+/* Language */
+.lr{display:flex;align-items:center;gap:7px}
+.sel{flex:1;background:var(--bg3);border:1px solid var(--b0);border-radius:var(--r);padding:8px 28px 8px 10px;color:var(--t0);font-family:inherit;font-size:13px;outline:none;cursor:pointer;transition:border-color .2s;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.sel:focus{border-color:var(--ac)}
+.swp{background:var(--bg3);border:1px solid var(--b0);border-radius:var(--r);width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t1);font-size:15px;transition:all .2s;flex-shrink:0}
+.swp:hover{border-color:var(--ac);color:var(--ac);transform:rotate(180deg)}
+/* Mode bar */
+.modebar{display:flex;background:var(--bg3);border:1px solid var(--b0);border-radius:var(--r);padding:3px;gap:3px}
+.mdb{flex:1;padding:6px;border-radius:6px;border:none;background:transparent;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px}
+.mdb.on{background:var(--bg4);color:var(--t0)}
+/* Drop zone */
+.drop{border:2px dashed var(--b0);border-radius:var(--r2);padding:28px 16px;text-align:center;cursor:pointer;transition:all .2s;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}
+.drop:hover,.drop.dg{border-color:var(--ac);background:var(--acd)}
+.drop.has{padding:8px;border-style:solid;border-color:var(--ac);cursor:default}
+.dico{font-size:32px;opacity:.4}
+.dt{font-size:13px;color:var(--t1)}
+.dh{font-size:11px;color:var(--t2)}
+.prev{max-width:100%;max-height:190px;border-radius:7px;object-fit:contain}
+.rmimg{position:absolute;top:6px;right:6px;background:rgba(248,113,113,.15);border:1px solid var(--er);color:var(--er);border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer;font-family:inherit;z-index:2}
+/* Text input */
+.txtin{width:100%;background:var(--bg3);border:1px solid var(--b0);border-radius:var(--r2);padding:11px 12px;color:var(--t0);font-family:'Noto Sans KR',sans-serif;font-size:13px;line-height:1.7;resize:vertical;min-height:130px;outline:none;transition:border-color .2s}
+.txtin:focus{border-color:var(--ac)}
+.txtin::placeholder{color:var(--t2)}
+/* Translate button */
+.trbtn{width:100%;padding:11px;background:linear-gradient(135deg,#14b8a6,#6366f1);border:none;border-radius:var(--r2);color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.trbtn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(20,184,166,.3)}
+.trbtn:active{transform:none}
+.trbtn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--b0);border-radius:var(--r2);overflow:hidden}
+.ch{padding:11px 15px;border-bottom:1px solid var(--b0);display:flex;align-items:center;justify-content:space-between}
+.ct{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--t1)}
+.ca{display:flex;gap:5px}
+.ib{background:none;border:none;color:var(--t2);cursor:pointer;padding:4px;border-radius:5px;font-size:13px;transition:all .2s}
+.ib:hover{color:var(--ac);background:var(--acd)}
+.cb{padding:14px 15px}
+.srctxt{font-family:'Noto Sans KR',sans-serif;font-size:14px;color:var(--t1);line-height:1.75}
+.trtxt{font-family:'Noto Sans KR',sans-serif;font-size:17px;line-height:1.85;color:var(--t0)}
+/* Word table */
+.wt{width:100%;border-collapse:collapse}
+.wt th{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--t2);padding:8px 12px;text-align:left;background:var(--bg3);border-bottom:1px solid var(--b0)}
+.wt td{padding:9px 12px;font-size:13px;border-bottom:1px solid rgba(94,234,212,.04);vertical-align:top}
+.wt tr:last-child td{border-bottom:none}
+.wt tr:hover td{background:var(--acd)}
+.wo{font-family:'Noto Sans KR',sans-serif;font-weight:700;color:var(--ac);font-size:14px}
+.pbadge{display:inline-block;font-size:10px;padding:2px 6px;border-radius:4px;background:var(--bg3);color:var(--t2);border:1px solid var(--b0)}
+/* Loading clock */
+.clock{width:56px;height:56px;margin:0 auto 16px;position:relative}
+.cface{width:56px;height:56px;border:2.5px solid var(--b1);border-radius:50%;position:absolute;top:0;left:0}
+.cface::after{content:'';position:absolute;top:50%;left:50%;width:4px;height:4px;background:var(--ac);border-radius:50%;transform:translate(-50%,-50%)}
+.chh{position:absolute;bottom:50%;left:50%;width:2px;height:14px;background:var(--t1);border-radius:2px 2px 0 0;transform-origin:bottom center;margin-left:-1px;animation:chh 43.2s linear infinite}
+.chm{position:absolute;bottom:50%;left:50%;width:1.5px;height:18px;background:var(--ac);border-radius:2px 2px 0 0;transform-origin:bottom center;margin-left:-0.75px;animation:chm 3.6s linear infinite}
+.chs{position:absolute;bottom:50%;left:50%;width:1px;height:20px;background:var(--er);border-radius:2px 2px 0 0;transform-origin:bottom center;margin-left:-0.5px;animation:chs .6s linear infinite}
+@keyframes chh{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes chm{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes chs{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.loadcard{background:var(--bg2);border:1px solid var(--b0);border-radius:var(--r2);padding:40px;text-align:center}
+.loadt{font-size:13px;color:var(--t1)}
+/* States */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;color:var(--t2);text-align:center;padding:40px}
+.eico{font-size:44px;opacity:.25}
+.etit{font-size:15px;font-weight:500;color:var(--t1)}
+.esub{font-size:12px;line-height:1.7}
+.ercard{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);border-radius:var(--r);padding:13px 15px;color:var(--er);font-size:13px;line-height:1.6}
+.warnbar{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.2);border-radius:var(--r);padding:7px 11px;font-size:11px;color:var(--wn);display:flex;align-items:center;gap:6px}
+/* History */
+.hbar{background:var(--bg2);border-top:1px solid var(--b0);padding:10px 18px;flex-shrink:0}
+.hhd{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:2px 0}
+.ht{font-size:12px;font-weight:600;color:var(--t1);display:flex;align-items:center;gap:7px}
+.hcnt{background:var(--acd);color:var(--ac);font-size:10px;padding:1px 7px;border-radius:10px}
+.hlist{display:flex;gap:7px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:thin;scrollbar-color:var(--bg4) transparent}
+.hlist::-webkit-scrollbar{height:3px}
+.hlist::-webkit-scrollbar-thumb{background:var(--bg4)}
+.hi{flex-shrink:0;background:var(--bg3);border:1px solid var(--b0);border-radius:var(--r);padding:7px 11px;cursor:pointer;transition:all .2s;max-width:180px}
+.hi:hover{border-color:var(--ac);background:var(--acd)}
+.hisrc{font-size:11px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hitr{font-size:12px;color:var(--t0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.him{font-size:10px;color:var(--t2);margin-top:3px}
+.hint{font-size:11px;color:var(--t2);line-height:1.6;background:var(--bg3);border-radius:var(--r);padding:9px 11px;border:1px solid var(--b0)}
+/* Toast */
+.toast{position:fixed;bottom:16px;right:16px;background:var(--bg4);border:1px solid var(--ac);color:var(--ac);padding:7px 13px;border-radius:var(--r);font-size:12px;z-index:9999;animation:fi .2s ease}
+.mr{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--t2)}
+.dot{width:4px;height:4px;border-radius:50%;background:var(--t2);flex-shrink:0}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.f1{animation:fi .3s ease forwards}
+.f2{animation:fi .3s ease .06s both}
+.f3{animation:fi .3s ease .12s both}
+.f4{animation:fi .3s ease .18s both}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+</style>
+<script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="logo">
+    <div class="lm">📸</div>
+    <div>
+      <div class="ln">LinguaSnap</div>
+      <div class="ls">화면 번역 학습기 · 20250750 현동진</div>
+    </div>
+  </div>
+  <div class="apistatus">✓ API 연결됨</div>
+</header>
+
+<div class="layout">
+  <div class="panl">
+
+    <div>
+      <div class="lbl">🤖 AI 모델 선택 (무료)</div>
+      <div class="mgrid" id="mgrid">
+        <div class="mc on" data-idx="0">
+          <div class="mcn">Llama 3.3 70B</div>
+          <div class="mcp">Meta · 무료</div>
+          <div class="mct"><span class="tag td">✅ 안정</span><span class="tag tok">추천</span></div>
+        </div>
+        <div class="mc" data-idx="1">
+          <div class="mcn">Gemma 4 31B</div>
+          <div class="mcp">Google · 무료</div>
+          <div class="mct"><span class="tag td">🎯 정확</span><span class="tag tok">Vision</span></div>
+        </div>
+        <div class="mc" data-idx="2">
+          <div class="mcn">Nemotron 120B</div>
+          <div class="mcp">NVIDIA · 무료</div>
+          <div class="mct"><span class="tag td">🧠 고성능</span><span class="tag tok">무료</span></div>
+        </div>
+        <div class="mc" data-idx="3">
+          <div class="mcn">Llama 3.2 3B</div>
+          <div class="mcp">Meta · 무료</div>
+          <div class="mct"><span class="tag td">⚡ 초경량</span><span class="tag tok">빠름</span></div>
+        </div>
+        <div class="mc mc-wide" data-idx="4">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div class="mcn">MyMemory</div>
+              <div class="mcp">mymemory.translated.net · 완전 무료 · API 키 불필요</div>
+            </div>
+            <div class="mct"><span class="tag tv">🌐 즉시번역</span><span class="tag tok">5000단어/일</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="lbl">🌐 번역 방향</div>
+      <div class="lr">
+        <select id="src" class="sel">
+          <option value="auto">🔍 자동 감지</option>
+          <option value="English">🇺🇸 영어</option>
+          <option value="Korean">🇰🇷 한국어</option>
+          <option value="Japanese">🇯🇵 일본어</option>
+          <option value="Chinese">🇨🇳 중국어</option>
+          <option value="Spanish">🇪🇸 스페인어</option>
+          <option value="French">🇫🇷 프랑스어</option>
+          <option value="German">🇩🇪 독일어</option>
+        </select>
+        <button class="swp" id="swpbtn" title="언어 교환">⇄</button>
+        <select id="tgt" class="sel">
+          <option value="Korean">🇰🇷 한국어</option>
+          <option value="English">🇺🇸 영어</option>
+          <option value="Japanese">🇯🇵 일본어</option>
+          <option value="Chinese">🇨🇳 중국어</option>
+          <option value="Spanish">🇪🇸 스페인어</option>
+          <option value="French">🇫🇷 프랑스어</option>
+          <option value="German">🇩🇪 독일어</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <div class="lbl">📥 입력 방식</div>
+      <div class="modebar">
+        <button class="mdb on" id="mb-img">📷 이미지 / 화면캡처</button>
+        <button class="mdb" id="mb-txt">✏️ 텍스트 입력</button>
+      </div>
+    </div>
+
+
+    <div id="imgarea">
+      <div id="dropzone" class="drop">
+        <div class="dico">🖼️</div>
+        <div class="dt">이미지 드래그 또는 클릭하여 업로드</div>
+        <div class="dh">PNG · JPG · WEBP · 화면 캡처 | Ctrl+V 붙여넣기 가능</div>
+      </div>
+      <input type="file" id="fileIn" accept="image/*" style="display:none">
+    </div>
+
+    <div id="txtarea" style="display:none">
+      <textarea id="txtin" class="txtin" placeholder="번역할 텍스트를 여기에 입력하세요."></textarea>
+    </div>
+
+    <button class="trbtn" id="trbtn">🔍 번역 시작</button>
+
+    <div class="hint">
+      💡 <strong style="color:var(--t1)">사용법:</strong> 모델 선택 → 이미지 업로드 또는 텍스트 입력 → 번역 시작.<br>
+      이미지: Tesseract OCR → 번역. 추천: <span style="color:var(--ac)">DeepSeek V4 Flash</span> (품질 1위, 인기 2위)
+    </div>
+
+  </div>
+
+  <div class="panr" id="rp">
+    <div class="empty" id="emptyst">
+      <div class="eico">🌏</div>
+      <div class="etit">번역 결과가 여기에 표시됩니다</div>
+      <div class="esub">화면을 캡처하거나 텍스트를 입력하고<br>번역 버튼을 눌러주세요</div>
+    </div>
+  </div>
+</div>
+
+<div class="hbar" id="hbar" style="display:none">
+  <div class="hhd" id="hhd">
+    <div class="ht">📚 번역 기록 <span class="hcnt" id="hcnt">0</span></div>
+    <span id="harr" style="color:var(--t2);font-size:11px">▼</span>
+  </div>
+  <div class="hlist" id="hlist" style="display:none"></div>
+</div>
+
+<script>
+const API_KEY = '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';
+
+const MODELS = [
+  { id: 'meta-llama/llama-3.3-70b-instruct:free',  name: 'Llama 3.3 70B',  type: 'openrouter' },
+  { id: 'google/gemma-4-31b-it:free',              name: 'Gemma 4 31B',    type: 'openrouter' },
+  { id: 'nvidia/nemotron-3-super-120b-a12b:free',  name: 'Nemotron 120B',  type: 'openrouter' },
+  { id: 'meta-llama/llama-3.2-3b-instruct:free',   name: 'Llama 3.2 3B',  type: 'openrouter' },
+  { id: 'mymemory',                                name: 'MyMemory',       type: 'mymemory'   }
+];
+
+let selIdx = 0;
+let inputMode = 'image';
+let imgData = null;
+let histOpen = false;
+let hist = [];
+try { hist = JSON.parse(localStorage.getItem('ls_hist') || '[]'); } catch(e) { hist = []; }
+
+const $ = id => document.getElementById(id);
+
+// ── Model selection ──────────────────────────────────
+document.getElementById('mgrid').addEventListener('click', function(e) {
+  const card = e.target.closest('.mc');
+  if (!card) return;
+  const idx = parseInt(card.dataset.idx, 10);
+  selIdx = idx;
+  document.querySelectorAll('.mc').forEach(function(c) {
+    c.classList.toggle('on', parseInt(c.dataset.idx, 10) === idx);
+  });
+  updateVisionWarn();
+});
+
+function updateVisionWarn() {
+  const show = inputMode === 'image' && !MODELS[selIdx].vision;
+  $('vwarn').style.display = show ? 'flex' : 'none';
+}
+
+// ── Mode toggle ──────────────────────────────────────
+$('mb-img').addEventListener('click', function() { setMode('image'); });
+$('mb-txt').addEventListener('click', function() { setMode('text'); });
+
+function setMode(m) {
+  inputMode = m;
+  $('mb-img').classList.toggle('on', m === 'image');
+  $('mb-txt').classList.toggle('on', m === 'text');
+  $('imgarea').style.display = m === 'image' ? 'block' : 'none';
+  $('txtarea').style.display = m === 'text' ? 'block' : 'none';
+  updateVisionWarn();
+}
+
+// ── Language swap ────────────────────────────────────
+$('swpbtn').addEventListener('click', function() {
+  var s = $('src'), t = $('tgt');
+  if (s.value === 'auto') return;
+  var tmp = s.value;
+  s.value = t.value;
+  t.value = tmp;
+});
+
+// ── Image drop zone ──────────────────────────────────
+var dz = $('dropzone');
+var fi = $('fileIn');
+
+dz.addEventListener('click', function() {
+  if (!dz.classList.contains('has')) fi.click();
+});
+dz.addEventListener('dragover', function(e) { e.preventDefault(); dz.classList.add('dg'); });
+dz.addEventListener('dragleave', function() { dz.classList.remove('dg'); });
+dz.addEventListener('drop', function(e) {
+  e.preventDefault();
+  dz.classList.remove('dg');
+  var f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadImg(f);
+});
+
+fi.addEventListener('change', function(e) {
+  var f = e.target.files[0];
+  if (f) loadImg(f);
+});
+
+// Ctrl+V paste
+document.addEventListener('paste', function(e) {
+  if (inputMode !== 'image') return;
+  var items = Array.from(e.clipboardData ? e.clipboardData.items : []);
+  var imgItem = items.find(function(i) { return i.type.startsWith('image/'); });
+  if (imgItem) { var f = imgItem.getAsFile(); if (f) loadImg(f); }
+});
+
+function loadImg(file) {
+  var r = new FileReader();
+  r.onload = function(ev) {
+    imgData = ev.target.result;
+    dz.innerHTML = '<img class="prev" src="' + imgData + '" alt="Preview"><button class="rmimg" id="rmibtn">✕ 제거</button>';
+    dz.classList.add('has');
+    $('rmibtn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      imgData = null;
+      dz.classList.remove('has');
+      dz.innerHTML = '<div class="dico">🖼️</div><div class="dt">이미지 드래그 또는 클릭하여 업로드</div><div class="dh">PNG · JPG · WEBP · 화면 캡처 | Ctrl+V 붙여넣기 가능</div>';
+      fi.value = '';
+    });
+  };
+  r.readAsDataURL(file);
+}
+
+
+
+// ── Translate ────────────────────────────────────────
+$('trbtn').addEventListener('click', doTranslate);
+
+
+function extractText(data) {
+  try {
+    var choice = data.choices && data.choices[0];
+    if (!choice) return '';
+    var msg = choice.message || {};
+
+    // Collect all candidate strings from known fields
+    var candidates = [
+      msg.content,
+      msg.reasoning_content,
+      msg.reasoning,
+      msg.text,
+      choice.text,
+      choice.content
+    ];
+
+    for (var i = 0; i < candidates.length; i++) {
+      var s = candidates[i];
+      if (typeof s !== 'string' || !s.trim()) continue;
+
+      // Strip <think>...</think> blocks, keep what comes after
+      var afterThink = s.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      if (afterThink) return afterThink;
+
+      // If stripping leaves nothing, get text after last </think>
+      var last = s.lastIndexOf('</think>');
+      if (last !== -1) {
+        var tail = s.substring(last + 8).trim();
+        if (tail) return tail;
+      }
+
+      // Last resort: strip all think tags and return whatever remains
+      var bare = s.replace(/<\/?think>/gi, '').trim();
+      if (bare) return bare;
+    }
+  } catch(e) {}
+  return '';
+}
+
+
+const LANG_MAP = { Korean:'ko', English:'en', Japanese:'ja', Chinese:'zh',
+                   Spanish:'es', French:'fr', German:'de', auto:'autodetect' };
+
+async function callMyMemory(text, srcLang, tgtLang) {
+  var src = LANG_MAP[srcLang] || 'autodetect';
+  var tgt = LANG_MAP[tgtLang] || 'en';
+  var url = 'https://api.mymemory.translated.net/get?q=' +
+            encodeURIComponent(text) + '&langpair=' + src + '|' + tgt;
+  var res = await fetch(url);
+  if (!res.ok) throw new Error('MyMemory HTTP ' + res.status);
+  var data = await res.json();
+  if (data.responseStatus !== 200 && data.responseStatus !== '200')
+    throw new Error('MyMemory: ' + (data.responseDetails || data.responseStatus));
+  return data.responseData.translatedText || '';
+}
+
+async function doTranslate() {
+  var model = MODELS[selIdx];
+  var tLang = $('tgt').value;
+  var sLang = $('src').value;
+
+  if (inputMode === 'image') {
+    if (!imgData) { alert('이미지를 먼저 업로드해주세요.'); return; }
+  } else {
+    if (!$('txtin').value.trim()) { alert('번역할 텍스트를 입력해주세요.'); return; }
+  }
+
+  var btn = $('trbtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 번역 중...';
+
+  var rp = $('rp');
+  rp.innerHTML = '<div class="loadcard f1"><div class="clock"><div class="cface"></div><div class="chh"></div><div class="chm"></div><div class="chs"></div></div><div class="loadt" id="loadt">' + esc(model.name) + '이(가) 분석 중...</div></div>';
+
+  var inputText = inputMode === 'text' ? $('txtin').value.trim() : '';
+
+  // ── STEP 1: OCR if image mode ──────────────────────
+  var ocrText = inputText;
+  if (inputMode === 'image' && imgData) {
+    var loadt0 = document.getElementById('loadt');
+    if (loadt0) loadt0.textContent = '🔍 Tesseract OCR로 텍스트 추출 중...';
+    try {
+      var worker = await Tesseract.createWorker('eng+kor+jpn+chi_sim', 1, {
+        logger: function(m) {
+          if (m.status === 'recognizing text') {
+            var loadt0b = document.getElementById('loadt');
+            if (loadt0b) loadt0b.textContent = '🔍 OCR 중... ' + Math.round(m.progress * 100) + '%';
+          }
+        }
+      });
+      var result0 = await worker.recognize(imgData);
+      ocrText = result0.data.text.trim();
+      await worker.terminate();
+      if (!ocrText) throw new Error('이미지에서 텍스트를 찾지 못했습니다.');
+    } catch (ocrErr) {
+      btn.disabled = false;
+      btn.textContent = '🔍 번역 시작';
+      rp.innerHTML = '<div class="ercard f1"><strong>❌ OCR 실패</strong>: ' + esc(ocrErr.message) + '<br><br><span style="font-size:12px;color:var(--wn)">💡 이미지에 텍스트가 있는지 확인하거나, 텍스트 모드를 사용하세요.</span></div>';
+      return;
+    }
+  }
+
+  // ── STEP 2: Translate extracted/input text ───────
+
+  // MyMemory 빠른 번역 경로
+  if (model.type === 'mymemory') {
+    var loadt_mm = document.getElementById('loadt');
+    if (loadt_mm) loadt_mm.textContent = 'MyMemory 번역 중...';
+    try {
+      var mmTr = await callMyMemory(ocrText, sLang, tLang);
+      var mmResult = {
+        source_text: ocrText,
+        detected_language: sLang !== 'auto' ? sLang : '자동 감지',
+        full_translation: mmTr,
+        word_breakdown: [],
+        grammar_notes: '(MyMemory는 단어별 분석을 지원하지 않습니다)'
+      };
+      btn.disabled = false;
+      btn.textContent = '🔍 번역 시작';
+      renderResult(mmResult, 'MyMemory', tLang);
+      addHist(mmResult, 'MyMemory', tLang);
+      return;
+    } catch(mmErr) {
+      btn.disabled = false;
+      btn.textContent = '🔍 번역 시작';
+      var rp2 = $('rp');
+      rp2.innerHTML = '<div class="ercard f1"><strong>❌ MyMemory 오류</strong>: ' + esc(mmErr.message) + '</div>';
+      return;
+    }
+  }
+
+  var srcLabel = sLang !== 'auto' ? sLang : 'the detected language';
+  var prompt = 'You are a language learning assistant. Translate the following ' + srcLabel + ' text to ' + tLang + '.\n\nText: "' + ocrText + '"\n\nRespond DIRECTLY (no thinking, no preamble) in this exact format:\nLANGUAGE: [detected source language]\nSOURCE: [original text]\nTRANSLATION: [full natural translation in ' + tLang + ']\nWORDS:\n- [word] | [' + tLang + ' meaning] | [part of speech]\n- [word] | [' + tLang + ' meaning] | [part of speech]\nNOTE: [one grammar tip in ' + tLang + ']';
+
+  var modelOrder = [selIdx];
+  for (var i = 0; i < MODELS.length; i++) {
+    if (i !== selIdx) modelOrder.push(i);
+  }
+
+  var result = null;
+  var usedModel = model;
+  var lastErr = '';
+
+  for (var mi = 0; mi < modelOrder.length; mi++) {
+    var mIdx = modelOrder[mi];
+    var m = MODELS[mIdx];
+    var loadt = document.getElementById('loadt');
+    if (loadt) loadt.textContent = m.name + '이(가) 번역 중...';
+
+    try {
+      var messages = [{ role: 'user', content: prompt }];
+
+      // Retry up to 2 times on rate limit
+      var attempt = 0, res = null, edata = null;
+      while (attempt < 3) {
+        res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + API_KEY,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': 'https://linguasnap.local',
+            'X-Title': 'LinguaSnap'
+          },
+          body: JSON.stringify({ model: m.id, messages: messages, max_tokens: 2000, temperature: 0.2, reasoning_effort: 'none' })
+        });
+        if (res.ok) break;
+        edata = await res.json().catch(function() { return {}; });
+        var errMsg = (edata.error && edata.error.message) || '';
+        var isRateLimit = res.status === 429 || errMsg.toLowerCase().indexOf('rate') !== -1 || errMsg.toLowerCase().indexOf('limit') !== -1;
+        var isProviderErr = errMsg.toLowerCase().indexOf('provider') !== -1 || res.status === 502 || res.status === 503;
+        if ((isRateLimit || isProviderErr) && attempt < 2) {
+          var wait = isRateLimit ? (attempt + 1) * 8 : 4;
+          var reason = isRateLimit ? ' 요청 한도 초과 — ' : ' 서버 오류 — ';
+          for (var s = wait; s > 0; s--) {
+            var ld = document.getElementById('loadt');
+            if (ld) ld.textContent = m.name + reason + s + '초 후 재시도...';
+            await new Promise(function(r) { setTimeout(r, 1000); });
+          }
+          attempt++;
+        } else {
+          throw new Error(errMsg || 'HTTP ' + res.status);
+        }
+      }
+      if (!res.ok) {
+        edata = edata || {};
+        throw new Error((edata.error && edata.error.message) || 'HTTP ' + res.status);
+      }
+
+      var data = await res.json();
+      var raw = extractText(data);
+      if (!raw) throw new Error('빈 응답 (모델: ' + m.name + ')');
+
+      result = parseResp(raw, ocrText);
+      usedModel = m;
+      break;
+
+    } catch (err) {
+      lastErr = err.message;
+      console.warn(m.name + ' failed:', err.message);
+      var loadt2 = document.getElementById('loadt');
+      if (loadt2 && mi < modelOrder.length - 1) {
+        loadt2.textContent = m.name + ' 실패 → ' + MODELS[modelOrder[mi + 1]].name + ' 시도 중...';
+      }
+    }
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🔍 번역 시작';
+
+  if (!result) {
+    rp.innerHTML = '<div class="ercard f1"><strong>❌ 오류</strong>: ' + esc(lastErr) + '<br><br><span style="font-size:12px;color:var(--wn)">💡 모든 모델이 실패했습니다.</span><br><span style="font-size:11px;color:var(--t2);display:block;margin-top:6px">• API 키를 확인하세요<br>• 이미지 모드: Llama 4 Scout / Gemma 4 31B 필요<br>• 잠시 후 다시 시도하세요</span></div>';
+    return;
+  }
+
+  renderResult(result, usedModel.name, tLang);
+  addHist(result, usedModel.name, tLang);
+}
+
+function parseResp(raw, originalText) {
+  function get(key) {
+    var re = new RegExp(key + ':([\\s\\S]*?)(?=\\n[A-Z]+:|$)', 'i');
+    var m = raw.match(re);
+    return m ? m[1].trim() : '';
+  }
+  var lang = get('LANGUAGE') || '알 수 없음';
+  var src  = get('SOURCE')   || originalText || '(이미지 추출)';
+  var tr   = get('TRANSLATION') || raw;
+  var note = get('NOTE') || '';
+  var wordsRaw = get('WORDS');
+  var breakdown = [];
+  if (wordsRaw) {
+    var lines = wordsRaw.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/^[-•*]\s*/, '');
+      var parts = line.split('|').map(function(s) { return s.trim(); });
+      if (parts.length >= 2 && parts[0]) {
+        breakdown.push({ original: parts[0], romanization: '', translation: parts[1] || '', part_of_speech: parts[2] || '' });
+      }
+    }
+  }
+  return { source_text: src, detected_language: lang, full_translation: tr, word_breakdown: breakdown, grammar_notes: note };
+}
+
+function renderResult(r, mname, tLang) {
+  var rp = $('rp');
+  var rows = '';
+  var wb = r.word_breakdown || [];
+  for (var i = 0; i < wb.length; i++) {
+    var w = wb[i];
+    rows += '<tr><td><div class="wo">' + esc(w.original) + '</div></td><td style="color:var(--t0)">' + esc(w.translation) + '</td><td><span class="pbadge">' + esc(w.part_of_speech) + '</span></td></tr>';
+  }
+  var tableHtml = rows ? '<div class="card f3"><div class="ch"><div class="ct">📖 단어별 분석</div><div style="font-size:11px;color:var(--t2)">' + wb.length + '개 항목</div></div><div style="overflow-x:auto"><table class="wt"><thead><tr><th>원어</th><th>번역 (' + esc(tLang) + ')</th><th>품사</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' : '';
+  var noteHtml = r.grammar_notes ? '<div class="card f4"><div class="ch"><div class="ct">💡 문법 메모</div></div><div class="cb" style="font-family:\'Noto Sans KR\',sans-serif;font-size:13px;color:var(--t1);line-height:1.75">' + esc(r.grammar_notes) + '</div></div>' : '';
+  rp.innerHTML =
+    '<div class="card f1"><div class="ch"><div class="ct">📄 인식된 원문</div><div class="mr"><span>' + esc(r.detected_language) + '</span><div class="dot"></div><span style="color:var(--ac)">' + esc(mname) + '</span></div></div><div class="cb"><div class="srctxt">' + esc(r.source_text) + '</div></div></div>' +
+    '<div class="card f2"><div class="ch"><div class="ct">🌏 전체 번역 · ' + esc(tLang) + '</div><div class="ca"><button class="ib" id="cpbtn" title="복사">📋</button><button class="ib" id="spkbtn" title="읽기">🔊</button></div></div><div class="cb"><div class="trtxt">' + esc(r.full_translation) + '</div></div></div>' +
+    tableHtml + noteHtml;
+
+  var fullTr = r.full_translation;
+  document.getElementById('cpbtn').addEventListener('click', function() { copyText(fullTr); });
+  document.getElementById('spkbtn').addEventListener('click', function() { speakText(fullTr, tLang); });
+}
+
+function copyText(txt) {
+  navigator.clipboard.writeText(txt).then(function() { toast('✓ 클립보드에 복사됨'); });
+}
+
+function speakText(txt, lang) {
+  var map = { Korean: 'ko', English: 'en', Japanese: 'ja', Chinese: 'zh', Spanish: 'es', French: 'fr', German: 'de' };
+  var u = new SpeechSynthesisUtterance(txt);
+  u.lang = map[lang] || 'en';
+  var voices = window.speechSynthesis.getVoices();
+  var v = voices.find(function(v) { return v.lang.startsWith(u.lang); });
+  if (v) u.voice = v;
+  window.speechSynthesis.speak(u);
+}
+
+function addHist(r, mname, tLang) {
+  var item = {
+    id: Date.now(),
+    ts: new Date().toLocaleString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+    src: (r.source_text || '').substring(0, 60),
+    tr:  (r.full_translation || '').substring(0, 60),
+    model: mname, tLang: tLang, full: r
+  };
+  hist.unshift(item);
+  if (hist.length > 30) hist.pop();
+  try { localStorage.setItem('ls_hist', JSON.stringify(hist)); } catch(e) {}
+  refreshHist();
+}
+
+function refreshHist() {
+  if (!hist.length) { $('hbar').style.display = 'none'; return; }
+  $('hbar').style.display = 'block';
+  $('hcnt').textContent = hist.length;
+  var html = '';
+  for (var i = 0; i < hist.length; i++) {
+    var h = hist[i];
+    html += '<div class="hi" data-hid="' + h.id + '"><div class="hisrc">' + esc(h.src) + '…</div><div class="hitr">' + esc(h.tr) + '…</div><div class="him">' + esc(h.ts) + ' · ' + esc(h.model) + '</div></div>';
+  }
+  $('hlist').innerHTML = html;
+  $('hlist').addEventListener('click', function(e) {
+    var item = e.target.closest('.hi');
+    if (!item) return;
+    var hid = parseInt(item.dataset.hid, 10);
+    var h = hist.find(function(x) { return x.id === hid; });
+    if (h) { renderResult(h.full, h.model, h.tLang); toast('📖 기록 불러옴'); }
+  });
+}
+
+$('hhd').addEventListener('click', function() {
+  histOpen = !histOpen;
+  $('hlist').style.display = histOpen ? 'flex' : 'none';
+  $('harr').textContent = histOpen ? '▲' : '▼';
+});
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function toast(msg) {
+  var t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function() { t.remove(); }, 2200);
+}
+
+refreshHist();
+</script>
+</body>
+</html>
